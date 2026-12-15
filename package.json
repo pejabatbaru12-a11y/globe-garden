@@ -1,0 +1,20 @@
+{
+  "name": "globegarden",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev -p 3000 -H 0.0.0.0",
+    "build:data": "node scripts/build-static-data.mjs",
+    "build": "next build",
+    "start": "npx http-server out -p 3000 -S"
+  },
+  "dependencies": {
+    "hls.js": "^1.5.20",
+    "next": "^15.1.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-globe.gl": "^2.28.5",
+    "three": "0.187.0"
+  }
+}

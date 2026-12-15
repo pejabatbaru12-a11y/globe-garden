@@ -32,16 +32,57 @@ NEXT_PUBLIC_BASE= npm run build          # build statis ke out/ (root domain)
 npx http-server out -p 3000
 ```
 
-## deploy (otomatis)
+## deploy (otomatis, opsional)
 
-`.github/workflows/deploy.yml` berjalan pada setiap push ke `main`:
-install → refresh data → `NEXT_PUBLIC_BASE=/globe-garden npm run build` →
-push `out/` ke branch `gh-pages`. GitHub Pages melayani dari branch itu.
+Push ke `main` tadi tidak membawa file workflow karena token yang dipakai tidak
+memiliki scope `workflow`. Kalau mau auto-deploy (build + refresh data + push
+`gh-pages` setiap push ke `main`), buat file `.github/workflows/deploy.yml`
+lewat web GitHub (**Add file → Create new file** di repo, session browser tidak
+dibatasi scope token), isi:
 
-Manual: build lokal, lalu push isi `out/` ke branch `gh-pages`.
+```yaml
+name: build & deploy (github pages)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gh-pages-deploy
+  cancel-in-progress: true
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: node scripts/build-static-data.mjs
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_BASE: /globe-garden
+      - name: push out/ ke branch gh-pages
+        run: |
+          cd out
+          touch .nojekyll
+          git init -b gh-pages .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages:gh-pages
+```
+
+## deploy (manual)
+
+Build lokal, lalu push isi `out/` ke branch `gh-pages`:
 
 ```bash
 NEXT_PUBLIC_BASE=/globe-garden npm run build
 cd out && git init -b gh-pages . && git add -A && git commit -m deploy
 git push -f <remote-url> gh-pages:gh-pages
 ```
+
